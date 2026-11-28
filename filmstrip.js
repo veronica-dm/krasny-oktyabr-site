@@ -91,7 +91,7 @@ let activeClip = 0;
 function playClip(index) {
   activeClip = (index + clips.length) % clips.length;
   const clip = clips[activeClip];
-  caption.textContent = clip.dataset.title + ' · ' + (activeClip + 1) + ' / ' + clips.length;
+  caption.textContent = clip.dataset.title;
   player.poster = clip.querySelector('img').src;
   player.src = clip.dataset.src;
   player.play().catch(() => {}); // Нативная кнопка доступна при запрете автовоспроизведения.

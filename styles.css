@@ -1004,7 +1004,7 @@ main .guest-column {
  }
 }
 
-.video-strip { margin-top:8px; }
+.video-strip { margin-top:clamp(32px,4vw,64px); }
 .video-strip .frame {border:0;cursor:pointer;}
 .video-strip .frame::after {
  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
