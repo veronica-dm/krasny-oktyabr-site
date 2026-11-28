@@ -1,83 +1,125 @@
-const strip = document.querySelector('.photo-strip');
 const motionAllowed = matchMedia('(prefers-reduced-motion: no-preference)');
 const hoverAvailable = matchMedia('(hover: hover)');
-let touching = false;
-let resumeTimer = 0;
-let inView = false;
-const frames = [...strip.children];
-const copies = frames.map(frame => {
-  const copy = frame.cloneNode(true);
-  copy.setAttribute('aria-hidden', 'true');
-  strip.append(copy);
-  return copy;
-});
-let animation = 0;
-let direction = 1;
+const viewer = document.querySelector('#tour-films');
 const filmPixelsPerSecond = 100;
 
-function updateStrip() {
-  cancelAnimationFrame(animation);
-  const widths = frames.map(frame => frame.getBoundingClientRect().width);
-  const gap = parseFloat(getComputedStyle(strip).columnGap);
-  const cycleWidth = widths.reduce((total, width) => total + width + gap, 0);
-  const canLoop = motionAllowed.matches && cycleWidth - Math.max(...widths) >= strip.clientWidth;
-  for (const copy of copies) copy.hidden = !canLoop;
-  const hovering = hoverAvailable.matches && strip.matches(':hover');
-  if (!motionAllowed.matches || !inView || document.hidden || touching || resumeTimer || hovering || strip.matches(':focus-visible') || strip.scrollWidth <= strip.clientWidth) return;
+function animateStrip(strip, direction) {
+  let touching = false;
+  let resumeTimer = 0;
+  let inView = false;
+  const frames = [...strip.children];
+  const copies = [];
+  let animation = 0;
 
-  let position = strip.scrollLeft;
-  let lastTime;
-  function advance(time) {
-    const distance = Math.min(time - (lastTime ?? time), 64) * filmPixelsPerSecond / 1000;
-    if (canLoop) {
-      position = (position + distance) % cycleWidth;
-    } else {
-      const end = strip.scrollWidth - strip.clientWidth;
-      if (position >= end) direction = -1;
-      if (position <= 0) direction = 1;
-      position = Math.min(end, Math.max(0, position + direction * distance));
+
+
+  function updateStrip() {
+    cancelAnimationFrame(animation);
+    const widths = frames.map(frame => frame.getBoundingClientRect().width);
+    const gap = parseFloat(getComputedStyle(strip).columnGap);
+    const cycleWidth = widths.reduce((total, width) => total + width + gap, 0);
+    if (!cycleWidth) return;
+    const needed = motionAllowed.matches ? Math.ceil(strip.clientWidth / cycleWidth) * frames.length : 0;
+    while (copies.length < needed) {
+      const copy = frames[copies.length % frames.length].cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      if (copy.matches('button')) copy.tabIndex = -1;
+      strip.append(copy);
+      copies.push(copy);
     }
-    strip.scrollLeft = position;
-    lastTime = time;
+    for (const [index, copy] of copies.entries()) copy.hidden = index >= needed;
+    const hovering = hoverAvailable.matches && strip.matches(':hover');
+    if (!motionAllowed.matches || !inView || viewer.open || document.hidden || touching || resumeTimer || hovering || (strip.matches(':focus-visible') || strip.querySelector(':focus-visible')) || strip.scrollWidth <= strip.clientWidth) return;
+
+    let position = strip.scrollLeft;
+    let lastTime;
+    function advance(time) {
+      const distance = Math.min(time - (lastTime ?? time), 64) * filmPixelsPerSecond / 1000;
+      position = (position + direction * distance + cycleWidth) % cycleWidth;
+      strip.scrollLeft = position;
+      lastTime = time;
+      animation = requestAnimationFrame(advance);
+    }
     animation = requestAnimationFrame(advance);
   }
-  animation = requestAnimationFrame(advance);
+
+  for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
+    strip.addEventListener(event, () => requestAnimationFrame(updateStrip));
+  }
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    updateStrip();
+  }).observe(strip);
+  // Дождаться окончания инерции нативного свайпа перед возвратом к автопрокрутке.
+  function resumeAfterSwipe() {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      resumeTimer = 0;
+      updateStrip();
+    }, 400);
+  }
+  strip.addEventListener('touchstart', () => {
+    touching = true;
+    clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    cancelAnimationFrame(animation);
+  }, {passive:true});
+  for (const event of ['touchend', 'touchcancel']) {
+    strip.addEventListener(event, e => {
+      touching = e.touches.length > 0;
+      if (!touching) resumeAfterSwipe();
+    }, {passive:true});
+  }
+  strip.addEventListener('scroll', () => {
+    if (resumeTimer) resumeAfterSwipe();
+  }, {passive:true});
+  motionAllowed.addEventListener('change', updateStrip);
+  hoverAvailable.addEventListener('change', updateStrip);
+  window.addEventListener('resize', updateStrip);
+  document.addEventListener('visibilitychange', updateStrip);
+
+  viewer.addEventListener('close', updateStrip);
+  viewer.addEventListener('galleryopen', updateStrip);
 }
 
-for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
-  strip.addEventListener(event, () => requestAnimationFrame(updateStrip));
+const videoStrip = document.querySelector('.video-strip');
+const clips = [...videoStrip.children];
+const player = viewer.querySelector('video');
+const caption = viewer.querySelector('.gallery-caption');
+let activeClip = 0;
+
+function playClip(index) {
+  activeClip = (index + clips.length) % clips.length;
+  const clip = clips[activeClip];
+  caption.textContent = clip.dataset.title + ' · ' + (activeClip + 1) + ' / ' + clips.length;
+  player.poster = clip.querySelector('img').src;
+  player.src = clip.dataset.src;
+  player.play().catch(() => {}); // Нативная кнопка доступна при запрете автовоспроизведения.
 }
-new IntersectionObserver(([entry]) => {
-  inView = entry.isIntersecting;
-  updateStrip();
-}).observe(strip);
-// Дождаться окончания инерции нативного свайпа перед возвратом к автопрокрутке.
-function resumeAfterSwipe() {
-  clearTimeout(resumeTimer);
-  resumeTimer = setTimeout(() => {
-    resumeTimer = 0;
-    updateStrip();
-  }, 400);
-}
-strip.addEventListener('touchstart', () => {
-  touching = true;
-  clearTimeout(resumeTimer);
-  resumeTimer = 0;
-  cancelAnimationFrame(animation);
-}, {passive:true});
-for (const event of ['touchend', 'touchcancel']) {
-  strip.addEventListener(event, e => {
-    touching = e.touches.length > 0;
-    if (!touching) resumeAfterSwipe();
-  }, {passive:true});
-}
-strip.addEventListener('scroll', () => {
-  if (resumeTimer) resumeAfterSwipe();
-}, {passive:true});
-motionAllowed.addEventListener('change', updateStrip);
-hoverAvailable.addEventListener('change', updateStrip);
-window.addEventListener('resize', updateStrip);
-document.addEventListener('visibilitychange', updateStrip);
+
+videoStrip.addEventListener('click', event => {
+  const clip = event.target.closest('[data-clip]');
+  if (!clip) return;
+  viewer.showModal();
+  viewer.dispatchEvent(new Event('galleryopen'));
+  playClip(Number(clip.dataset.clip));
+});
+viewer.querySelector('.gallery-prev').addEventListener('click', () => playClip(activeClip - 1));
+viewer.querySelector('.gallery-next').addEventListener('click', () => playClip(activeClip + 1));
+viewer.addEventListener('keydown', event => {
+  if (event.target === player) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    playClip(activeClip + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+viewer.addEventListener('close', () => {
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+});
+animateStrip(document.querySelector('.photo-strip'), 1);
+animateStrip(videoStrip, -1);
 
 // Высокий лист сначала прокручивается до нижнего края и только затем закрепляется.
 const stack = document.querySelector('.stops');
