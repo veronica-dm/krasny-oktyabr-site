@@ -103,7 +103,7 @@ footer.spread { padding-bottom:100px; }
 [hidden] { display:none!important; }
 dialog video { display:block; max-height:65svh; width:100%; }
 @media(max-width:760px){.spread{margin-inline:5vw}.report,.guide,.faq,.booking,.tariffs{grid-template-columns:1fr}.byline img{max-height:220px;width:auto;max-width:100%}.price+.price{border-left:0;border-top:1px solid}.guide blockquote{margin-top:12px}.price{padding-inline:0}.watch{left:6px;bottom:6px} }
-</style><link rel="stylesheet" href="styles.css?v=9511f7204c"><main><header class="masthead"><a class="city-mark" href="./index.html" aria-label="Экскурсия по фабрике «Красный Октябрь» — на главную"><span class="edition-mark" aria-hidden="true">★</span><span>Экскурсия по фабрике «Красный Октябрь»</span></a><nav aria-label="Основное меню"><a href="#route">Программа</a><a href="#prices">Цены</a><a href="#contact">Записаться <span aria-hidden="true" class="arrow-icon"></span></a></nav></header>
+</style><link rel="stylesheet" href="styles.css?v=cd0bc25fb2"><main><header class="masthead"><a class="city-mark" href="./index.html" aria-label="Экскурсия по фабрике «Красный Октябрь» — на главную"><span class="edition-mark" aria-hidden="true">★</span><span>Экскурсия по фабрике «Красный Октябрь»</span></a><nav aria-label="Основное меню"><a href="#route">Программа</a><a href="#prices">Цены</a><a href="#contact">Записаться <span aria-hidden="true" class="arrow-icon"></span></a></nav></header>
 <section class="front-page" aria-labelledby="cover-title"><div class="poster">
 <h1 id="cover-title" aria-label="Экскурсия по фабрике «Красный Октябрь»"><small><span class="rubric-text">Экскурсия по фабрике</span></small><span class="name"><print-ink>КРАСНЫЙ<br>ОКТЯБРЬ</print-ink></span></h1>
 <figure class="press-photo"><img src="image/factory.webp" width="1680" height="1122" alt="Краснокирпичные корпуса фабрики «Красный Октябрь» на Берсеневской набережной, вид с Москвы-реки"><figcaption>Берсеневская набережная · Москва</figcaption></figure>
@@ -324,7 +324,13 @@ dialog video { display:block; max-height:65svh; width:100%; }
   <header class="film-head"><strong class="gallery-caption" aria-live="polite">Моменты с экскурсий</strong>
     <form method="dialog"><button autofocus>Закрыть</button></form>
   </header>
-  <video controls playsinline preload="none" aria-label="Видео с экскурсии"></video>
+  <button type="button" class="gallery-sound" data-silent="true">
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12h6l7-6v20l-7-6H3z" fill="currentColor"/>
+      <path class="sound-cross" d="m21 12 8 8m0-8-8 8"/><path class="sound-waves" d="M21 11q5 5 0 10m4-15q10 10 0 20"/>
+    </svg><span>Включить звук</span>
+  </button>
+  <video muted controls playsinline preload="none" aria-label="Видео с экскурсии"></video>
   <nav class="gallery-nav" aria-label="Перелистывание видео"><button type="button" class="gallery-prev">Назад</button><button type="button" class="gallery-next">Далее</button></nav>
 </dialog>
 <dialog id="film" aria-labelledby="film-title">
@@ -420,4 +426,4 @@ async function sendBooking(bookingForm) {
     submit.disabled = false;
   }
 }
-</script><script src="filmstrip.js?v=952629c1ba"></script><script src="quiz.js?v=f611ee36c6"></script></html>
+</script><script src="filmstrip.js?v=ec0e434ca3"></script><script src="quiz.js?v=f611ee36c6"></script></html>

@@ -86,6 +86,19 @@ const videoStrip = document.querySelector('.video-strip');
 const clips = [...videoStrip.children];
 const player = viewer.querySelector('video');
 const caption = viewer.querySelector('.gallery-caption');
+const soundButton = viewer.querySelector('.gallery-sound');
+function updateSoundButton() {
+  const silent = player.muted || player.volume === 0;
+  soundButton.dataset.silent = String(silent);
+  soundButton.querySelector('span').textContent = silent ? 'Включить звук' : 'Выключить звук';
+}
+soundButton.addEventListener('click', () => {
+  const enable = player.muted || player.volume === 0;
+  if (enable && player.volume === 0) player.volume = 1;
+  player.muted = !enable;
+  updateSoundButton();
+});
+player.addEventListener('volumechange', updateSoundButton);
 let activeClip = 0;
 
 function playClip(index) {
@@ -100,6 +113,8 @@ function playClip(index) {
 videoStrip.addEventListener('click', event => {
   const clip = event.target.closest('[data-clip]');
   if (!clip) return;
+  player.muted = true;
+  updateSoundButton();
   viewer.showModal();
   viewer.dispatchEvent(new Event('galleryopen'));
   playClip(Number(clip.dataset.clip));
